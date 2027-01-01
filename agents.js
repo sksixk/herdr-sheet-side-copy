@@ -1,5 +1,5 @@
 import { div, image, svg } from "gpui-kit";
-import { h_flex } from "gpui-base";
+import { h_flex, v_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
@@ -196,7 +196,7 @@ export class AgentList {
     const full = byPriority || a.pinned;
     const title = full ? a.space_name || label : detail ?? (/^\d+$/.test(label) ? a.program?.name || label : label);
     const helperStatus = members.reduce((top, kid) => urgency(kid.status) > urgency(top) ? kid.status : top, null);
-    return h_flex().id(`agent-${a.address}`).h(30).px(8).gap(7).rounded(7).flex_none().items_center()
+    return v_flex().id(`agent-${a.address}`).px(8).py(3).gap(2).rounded(7).flex_none()
       .when(a.focused, el => el.bg(t.selected))
       .hover(s => s.bg(t.hover)).cursor_pointer()
       .tooltip([a.space_name, detail, machine].filter(Boolean).join(" · "))
@@ -206,30 +206,32 @@ export class AgentList {
         cx.notify();
       })
       .on_click(() => run("pane.focus", { pane: a.pane }))
-      .when(Boolean(pic), el => el.child(div().id(`agent-icon-${a.address}`).flex_none().child(pic)
-        .when(members.length > 0 && !forced, icon => icon.on_click(toggle))))
-      .child(h_flex().flex_1().min_w(0).items_center().gap(5)
-        .child(div().min_w(0).max_w(full && detail ? 112 : 200).truncate().text_color(a.status === "idle" && !a.focused ? t.muted : t.foreground).child(title))
-        .when(full && Boolean(detail), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`· ${detail}`))))
-      .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
-      .when(members.length > 0, el => el.child(h_flex().id(`helper-fold-${a.address}`).gap(2).flex_none().items_center()
-        .text_size(11.5).text_color(folded ? t[helperStatus] ?? t.dim : t.dim)
-        .when(!forced, btn => btn.h(18).px(3).rounded(4).cursor_pointer()
-          .hover(s => s.bg(t.hover).text_color(t.foreground))
-          .on_click(toggle).tooltip(folded ? "Show helpers" : "Hide helpers"))
-        .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11))
-        .when(folded, btn => btn.child(String(members.length)))))
-      .when(this.hovered === a.address, el => el.child(
-        div().id(`pin-${a.address}`).p(2).rounded(4).flex_none().text_color(t.dim).cursor_pointer()
-          .hover(s => s.bg(t.hover).text_color(t.foreground))
-          .tooltip(a.pinned ? "Unpin" : "Pin to the top")
-          .on_click((_e, cx) => {
-            cx.stop_propagation();
-            this.togglePin(a, cx);
-          })
-          .child(svg(`mods/workspace-chrome/${a.pinned ? "pin-off" : "pin"}.svg`).size(13))))
-      .when(this.hovered !== a.address, el => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration)))
-      .child(mark(t, a.status, byPriority && !a.pinned));
+      .child(h_flex().items_center().gap(7).flex_1().min_w(0)
+        .when(Boolean(pic), el => el.child(div().id(`agent-icon-${a.address}`).flex_none().child(pic)
+          .when(members.length > 0 && !forced, icon => icon.on_click(toggle))))
+        .child(h_flex().flex_1().min_w(0).items_center().gap(5)
+          .child(div().min_w(0).max_w(200).truncate().text_color(a.status === "idle" && !a.focused ? t.muted : t.foreground).child(title)))
+        .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
+        .when(members.length > 0, el => el.child(h_flex().id(`helper-fold-${a.address}`).gap(2).flex_none().items_center()
+          .text_size(11.5).text_color(folded ? t[helperStatus] ?? t.dim : t.dim)
+          .when(!forced, btn => btn.h(18).px(3).rounded(4).cursor_pointer()
+            .hover(s => s.bg(t.hover).text_color(t.foreground))
+            .on_click(toggle).tooltip(folded ? "Show helpers" : "Hide helpers"))
+          .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11))
+          .when(folded, btn => btn.child(String(members.length)))))
+        .when(this.hovered === a.address, el => el.child(
+          div().id(`pin-${a.address}`).p(2).rounded(4).flex_none().text_color(t.dim).cursor_pointer()
+            .hover(s => s.bg(t.hover).text_color(t.foreground))
+            .tooltip(a.pinned ? "Unpin" : "Pin to the top")
+            .on_click((_e, cx) => {
+              cx.stop_propagation();
+              this.togglePin(a, cx);
+            })
+            .child(svg(`mods/workspace-chrome/${a.pinned ? "pin-off" : "pin"}.svg`).size(13))))
+        .when(this.hovered !== a.address, el => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration))))
+      .child(h_flex().items_center().gap(7).pl(pic ? 22 : 0)
+        .child(mark(t, a.status, byPriority && !a.pinned))
+        .when(full && Boolean(detail), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`· ${detail}`))));
   }
 
   subRow(t, parent, { terminal: k, status, lines }, shown, listed, byPriority) {
